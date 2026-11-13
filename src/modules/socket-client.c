@@ -124,7 +124,8 @@ QTEL_Status_t QTEL_SockClient_CheckEvents(QTEL_SocketClient_t *sock)
   if (QTEL_BITS_IS(sock->events, QTEL_SOCK_EVENT_ON_OPENED)) {
     QTEL_BITS_UNSET(sock->events, QTEL_SOCK_EVENT_ON_OPENED);
     sock->tick.opening = 0;
-    sock->tick.recvPoll = sock->socketManager->qtel->getTick();
+    QTEL_HandlerTypeDef *qtelPtr = sock->socketManager->qtel;
+    sock->tick.recvPoll = qtelPtr->getTick();
     sock->state = QTEL_SOCK_STATE_OPEN;
     if (sock->listeners.onConnected) sock->listeners.onConnected();
   }
