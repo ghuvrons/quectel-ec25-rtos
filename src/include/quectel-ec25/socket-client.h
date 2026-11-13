@@ -19,6 +19,10 @@
 #define QTEL_SOCK_UDP    0
 #define QTEL_SOCK_TCPIP  1
 
+#ifndef QTEL_SOCK_RECV_POLL_MS
+#define QTEL_SOCK_RECV_POLL_MS                 2000
+#endif
+
 #define QTEL_SOCK_EVENT_ON_OPENING             0x01
 #define QTEL_SOCK_EVENT_ON_OPENED              0x02
 #define QTEL_SOCK_EVENT_ON_OPENING_ERROR       0x04
@@ -59,6 +63,7 @@ typedef struct QTEL_SocketClient_t {
     uint32_t opening;
     uint32_t connecting;
     uint32_t closing;
+    uint32_t recvPoll;
   } tick;
 
   // server

@@ -124,6 +124,7 @@ QTEL_Status_t QTEL_SockClient_CheckEvents(QTEL_SocketClient_t *sock)
   if (QTEL_BITS_IS(sock->events, QTEL_SOCK_EVENT_ON_OPENED)) {
     QTEL_BITS_UNSET(sock->events, QTEL_SOCK_EVENT_ON_OPENED);
     sock->tick.opening = 0;
+    sock->tick.recvPoll = sock->socketManager->qtel->getTick();
     sock->state = QTEL_SOCK_STATE_OPEN;
     if (sock->listeners.onConnected) sock->listeners.onConnected();
   }
@@ -168,6 +169,17 @@ QTEL_Status_t QTEL_SockClient_Loop(QTEL_SocketClient_t *sock)
     if (sock->tick.opening && QTEL_IsTimeout(qtelPtr, sock->tick.opening, sock->config.openingTimeout)) {
       sock->tick.opening = 0;
       QTEL_SockClient_SetEvents(sock, QTEL_SOCK_EVENT_ON_OPENING_ERROR);
+    }
+    break;
+
+  case QTEL_SOCK_STATE_OPEN:
+    /* The modem only raises "recv" when data arrives; if that read fails
+     * (AT channel busy, timeout) or the URC is missed, the data stays in the
+     * modem buffer and nothing triggers another read — the peer's ACK/PONG is
+     * then never seen. Poll as a safety net. */
+    if (QTEL_IsTimeout(qtelPtr, sock->tick.recvPoll, QTEL_SOCK_RECV_POLL_MS)) {
+      sock->tick.recvPoll = qtelPtr->getTick();
+      QTEL_SockClient_SetEvents(sock, QTEL_SOCK_EVENT_ON_RECV_DATA_AVAILABLE);
     }
     break;
 
