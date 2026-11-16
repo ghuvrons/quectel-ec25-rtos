@@ -261,25 +261,30 @@ int QTEL_SockClient_SendData(QTEL_SocketClient_t *sock, uint8_t *data, uint16_t 
       AT_Number(sock->linkNum),
       AT_Number(length),
   };
+  AT_Status_t atStatus;
 
   if (sock->isSSL == 1) // USE SSL
   {
-    if (AT_CommandWrite(&qtelPtr->atCmd, "+QSSLSEND", "> ", "SEND ",
-                        data, length,
-                        2, paramData, 0, 0) != AT_OK)
-    {
-      return -1;
-    }
+    atStatus = AT_CommandWrite(&qtelPtr->atCmd, "+QSSLSEND", "> ", "SEND ",
+                               data, length,
+                               2, paramData, 0, 0);
   }
   else
   {
     // TODO response SEND FAIL is not handled yet
-    if (AT_CommandWrite(&qtelPtr->atCmd, "+QISEND", "> ", "SEND ",
-                        data, length,
-                        2, paramData, 0, 0) != AT_OK)
-    {
-      return -1;
-    }
+    atStatus = AT_CommandWrite(&qtelPtr->atCmd, "+QISEND", "> ", "SEND ",
+                               data, length,
+                               2, paramData, 0, 0);
+  }
+
+  if (atStatus != AT_OK) {
+    /* AT_TIMEOUT means the AT mutex was never taken, so nothing reached the
+     * modem and the caller may simply retry. Any other failure happened after
+     * the command was written: the modem may be left waiting for data or may
+     * have taken part of it, and a retry would put stray bytes into the TCP
+     * stream. The caller has to drop the connection. */
+    return (atStatus == AT_TIMEOUT) ? QTEL_SOCK_SEND_ERR_RETRY
+                                    : QTEL_SOCK_SEND_ERR_FATAL;
   }
   return (int) length;
 }

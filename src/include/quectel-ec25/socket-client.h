@@ -23,6 +23,11 @@
 #define QTEL_SOCK_RECV_POLL_MS                 2000
 #endif
 
+/* QTEL_SockClient_SendData failure codes (other negative returns mean the
+ * socket is not ready, nothing was sent). */
+#define QTEL_SOCK_SEND_ERR_RETRY               (-1)
+#define QTEL_SOCK_SEND_ERR_FATAL               (-2)
+
 #define QTEL_SOCK_EVENT_ON_OPENING             0x01
 #define QTEL_SOCK_EVENT_ON_OPENED              0x02
 #define QTEL_SOCK_EVENT_ON_OPENING_ERROR       0x04
